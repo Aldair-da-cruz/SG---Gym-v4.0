@@ -1,0 +1,2 @@
+-- AlterTable
+ALTER TABLE `equipamento` MODIFY `data_compra` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3);

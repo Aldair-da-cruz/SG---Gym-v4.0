@@ -1,0 +1,384 @@
+"use client";
+
+import { motion } from "framer-motion";
+import { useState } from "react";
+import {
+  Search,
+  Filter,
+  ChevronDown, CheckCircle2,
+  Wrench,
+  XCircle,
+  Download,
+  Info,
+  Dumbbell,
+  Calendar,
+  Clock, Building2,
+  Hash,
+  FileText
+} from "lucide-react";
+
+interface Equipment {
+  id: number;
+  name: string;
+  description: string;
+  manufacturer: string;
+  model: string;
+  serialNumber: string;
+  purchaseDate: string;
+  cost: number;
+  status: "disponivel" | "em_uso" | "manutencao" | "quebrado";
+  lastMaintenance: string;
+  nextMaintenance: string;
+  maintenanceType: string;
+  maintenanceCost: number;
+  image: string;
+  notes: string;
+}
+
+// Mock data - In a real app, this would come from your API
+const EQUIPMENT_DATA: { equipment: Equipment[], statuses: string[] } = {
+  equipment: [
+    {
+      id: 1,
+      name: "Leg Press",
+      description: "Máquina para treino de pernas",
+      manufacturer: "Life Fitness",
+      model: "LP-2000",
+      serialNumber: "LF2024001",
+      purchaseDate: "2024-01-15",
+      cost: 250000,
+      status: "disponivel" as const,
+      lastMaintenance: "2024-02-15",
+      nextMaintenance: "2024-05-15",
+      maintenanceType: "preventiva",
+      maintenanceCost: 15000,
+      image: "/equipment/leg-press.jpg",
+      notes: "Equipamento em excelente estado"
+    },
+    {
+      id: 2,
+      name: "Smith Machine",
+      description: "Máquina para treino de força",
+      manufacturer: "Hammer Strength",
+      model: "SM-3000",
+      serialNumber: "HS2024002",
+      purchaseDate: "2024-01-20",
+      cost: 180000,
+      status: "em_uso" as const,
+      lastMaintenance: "2024-02-20",
+      nextMaintenance: "2024-05-20",
+      maintenanceType: "preventiva",
+      maintenanceCost: 12000,
+      image: "/equipment/smith-machine.jpg",
+      notes: "Em uso regular"
+    },
+    {
+      id: 3,
+      name: "Esteira Elétrica",
+      description: "Esteira para cardio",
+      manufacturer: "Technogym",
+      model: "TM-1000",
+      serialNumber: "TG2024003",
+      purchaseDate: "2024-01-25",
+      cost: 120000,
+      status: "manutencao" as const,
+      lastMaintenance: "2024-02-25",
+      nextMaintenance: "2024-05-25",
+      maintenanceType: "corretiva",
+      maintenanceCost: 25000,
+      image: "/equipment/treadmill.jpg",
+      notes: "Em manutenção - problema no motor"
+    }
+  ],
+  statuses: ["Todos", "Disponível", "Em Uso", "Manutenção", "Quebrado"]
+};
+
+export default function EquipamentosPage() {
+  const [searchQuery, setSearchQuery] = useState("");
+  const [selectedStatus, setSelectedStatus] = useState("Todos");
+  const [isFilterOpen, setIsFilterOpen] = useState(false);
+  const [selectedEquipment, setSelectedEquipment] = useState<Equipment | null>(null);
+
+  const filteredEquipment = EQUIPMENT_DATA.equipment.filter(equipment => {
+    const matchesSearch = equipment.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+                         equipment.description.toLowerCase().includes(searchQuery.toLowerCase());
+    const matchesStatus = selectedStatus === "Todos" || 
+                         equipment.status === selectedStatus.toLowerCase().replace(" ", "_") as Equipment["status"];
+    return matchesSearch && matchesStatus;
+  });
+
+  const getStatusColor = (status: Equipment["status"]) => {
+    switch (status) {
+      case "disponivel":
+        return "text-green-600 bg-green-50";
+      case "em_uso":
+        return "text-blue-600 bg-blue-50";
+      case "manutencao":
+        return "text-yellow-600 bg-yellow-50";
+      case "quebrado":
+        return "text-red-600 bg-red-50";
+      default:
+        return "text-gray-600 bg-gray-50";
+    }
+  };
+
+  const getStatusIcon = (status: Equipment["status"]) => {
+    switch (status) {
+      case "disponivel":
+        return <CheckCircle2 size={16} />;
+      case "em_uso":
+        return <Clock size={16} />;
+      case "manutencao":
+        return <Wrench size={16} />;
+      case "quebrado":
+        return <XCircle size={16} />;
+      default:
+        return null;
+    }
+  };
+
+  const formatCurrency = (value: number) => {
+    return value.toLocaleString('pt-AO', { style: 'currency', currency: 'AOA' });
+  };
+
+  return (
+    <div className="max-w-7xl mx-auto px-4 py-8 space-y-8">
+      {/* Header Section */}
+      <motion.div
+        initial={{ opacity: 0, y: 20 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.5 }}
+        className="bg-white rounded-2xl p-6 shadow-sm"
+      >
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div>
+            <h1 className="text-2xl font-bold text-gray-900">Equipamentos</h1>
+            <p className="text-gray-600">Gerencie e monitore os equipamentos da academia</p>
+          </div>
+          <div className="flex items-center gap-3">
+            <button className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-gray-700 bg-gray-100 rounded-lg hover:bg-gray-200 transition-colors">
+              <Download size={18} />
+              Exportar
+            </button>
+          </div>
+        </div>
+      </motion.div>
+
+      {/* Search and Filter */}
+      <motion.div
+        initial={{ opacity: 0, y: 20 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ delay: 0.2, duration: 0.5 }}
+        className="bg-white rounded-xl p-6 shadow-sm"
+      >
+        <div className="flex flex-col md:flex-row gap-4">
+          <div className="flex-1">
+            <div className="relative">
+              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" size={20} />
+              <input
+                type="text"
+                placeholder="Buscar equipamento..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className="w-full pl-10 pr-4 py-2 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+              />
+            </div>
+          </div>
+          <div className="relative">
+            <button
+              onClick={() => setIsFilterOpen(!isFilterOpen)}
+              className="flex items-center gap-2 px-4 py-2 border border-gray-200 rounded-lg hover:bg-gray-50 transition-colors"
+            >
+              <Filter size={20} />
+              <span>Filtrar</span>
+              <ChevronDown size={16} className={`transform transition-transform ${isFilterOpen ? 'rotate-180' : ''}`} />
+            </button>
+            {isFilterOpen && (
+              <div className="absolute right-0 mt-2 w-48 bg-white rounded-lg shadow-lg border border-gray-200 py-2 z-10">
+                {EQUIPMENT_DATA.statuses.map((status) => (
+                  <button
+                    key={status}
+                    onClick={() => {
+                      setSelectedStatus(status);
+                      setIsFilterOpen(false);
+                    }}
+                    className={`w-full px-4 py-2 text-left hover:bg-gray-50 ${
+                      selectedStatus === status ? 'text-blue-600 bg-blue-50' : 'text-gray-700'
+                    }`}
+                  >
+                    {status}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+      </motion.div>
+
+      {/* Equipment List */}
+      <motion.div
+        initial={{ opacity: 0, y: 20 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ delay: 0.3, duration: 0.5 }}
+        className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"
+      >
+        {filteredEquipment.map((equipment, index) => (
+          <motion.div
+            key={equipment.id}
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: index * 0.1 }}
+            className="bg-white rounded-xl p-6 shadow-sm hover:shadow-md transition-all duration-300"
+          >
+            <div className="space-y-4">
+              <div className="flex items-start justify-between">
+                <div className="flex items-center gap-3">
+                  <div className="p-2 bg-gray-100 rounded-lg">
+                    <Dumbbell size={24} className="text-gray-600" />
+                  </div>
+                  <div>
+                    <h3 className="font-semibold text-gray-900">{equipment.name}</h3>
+                    <p className="text-sm text-gray-600">{equipment.description}</p>
+                  </div>
+                </div>
+                <div className={`flex items-center gap-1 px-2 py-1 rounded-full ${getStatusColor(equipment.status)}`}>
+                  {getStatusIcon(equipment.status)}
+                  <span className="text-sm font-medium">
+                    {equipment.status.replace("_", " ").charAt(0).toUpperCase() + equipment.status.slice(1)}
+                  </span>
+                </div>
+              </div>
+
+              <div className="space-y-2">
+                <div className="flex items-center gap-2 text-sm text-gray-600">
+                  <Building2 size={16} />
+                  <span>{equipment.manufacturer}</span>
+                </div>
+                <div className="flex items-center gap-2 text-sm text-gray-600">
+                  <Hash size={16} />
+                  <span>{equipment.serialNumber}</span>
+                </div>
+                <div className="flex items-center gap-2 text-sm text-gray-600">
+                  <Calendar size={16} />
+                  <span>Próxima manutenção: {new Date(equipment.nextMaintenance).toLocaleDateString('pt-BR')}</span>
+                </div>
+              </div>
+
+              <button
+                onClick={() => setSelectedEquipment(equipment)}
+                className="w-full inline-flex items-center justify-center gap-2 px-4 py-2 text-sm font-medium text-blue-600 bg-blue-50 rounded-lg hover:bg-blue-100 transition-colors"
+              >
+                <Info size={16} />
+                Ver Detalhes
+              </button>
+            </div>
+          </motion.div>
+        ))}
+      </motion.div>
+
+      {/* Equipment Details Modal */}
+      {selectedEquipment && (
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50">
+          <motion.div
+            initial={{ opacity: 0, scale: 0.95 }}
+            animate={{ opacity: 1, scale: 1 }}
+            className="bg-white rounded-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto"
+          >
+            <div className="p-6">
+              <div className="flex items-start justify-between mb-6">
+                <div>
+                  <h2 className="text-xl font-bold text-gray-900">{selectedEquipment.name}</h2>
+                  <p className="text-gray-600">{selectedEquipment.description}</p>
+                </div>
+                <button
+                  onClick={() => setSelectedEquipment(null)}
+                  className="text-gray-400 hover:text-gray-600"
+                >
+                  <XCircle size={24} />
+                </button>
+              </div>
+
+              <div className="space-y-6">
+                <div className="grid grid-cols-2 gap-4">
+                  <div>
+                    <h3 className="font-medium text-gray-900 mb-2">Informações Básicas</h3>
+                    <div className="space-y-2">
+                      <div className="flex items-center gap-2 text-sm">
+                        <Building2 size={16} className="text-gray-400" />
+                        <span className="text-gray-600">Fabricante: {selectedEquipment.manufacturer}</span>
+                      </div>
+                      <div className="flex items-center gap-2 text-sm">
+                        <Hash size={16} className="text-gray-400" />
+                        <span className="text-gray-600">Modelo: {selectedEquipment.model}</span>
+                      </div>
+                      <div className="flex items-center gap-2 text-sm">
+                        <Hash size={16} className="text-gray-400" />
+                        <span className="text-gray-600">Número de Série: {selectedEquipment.serialNumber}</span>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div>
+                    <h3 className="font-medium text-gray-900 mb-2">Status e Manutenção</h3>
+                    <div className="space-y-2">
+                      <div className={`inline-flex items-center gap-2 px-3 py-2 rounded-full ${getStatusColor(selectedEquipment.status)}`}>
+                        {getStatusIcon(selectedEquipment.status)}
+                        <span className="font-medium">
+                          {selectedEquipment.status.replace("_", " ").charAt(0).toUpperCase() + selectedEquipment.status.slice(1)}
+                        </span>
+                      </div>
+                      <div className="flex items-center gap-2 text-sm">
+                        <Calendar size={16} className="text-gray-400" />
+                        <span className="text-gray-600">
+                          Última manutenção: {new Date(selectedEquipment.lastMaintenance).toLocaleDateString('pt-BR')}
+                        </span>
+                      </div>
+                      <div className="flex items-center gap-2 text-sm">
+                        <Calendar size={16} className="text-gray-400" />
+                        <span className="text-gray-600">
+                          Próxima manutenção: {new Date(selectedEquipment.nextMaintenance).toLocaleDateString('pt-BR')}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <div>
+                  <h3 className="font-medium text-gray-900 mb-2">Informações Financeiras</h3>
+                  <div className="grid grid-cols-2 gap-4">
+                    <div className="p-3 bg-gray-50 rounded-lg">
+                      <div className="text-sm text-gray-600">Custo de Aquisição</div>
+                      <div className="text-lg font-semibold text-gray-900">
+                        {formatCurrency(selectedEquipment.cost)}
+                      </div>
+                    </div>
+                    <div className="p-3 bg-gray-50 rounded-lg">
+                      <div className="text-sm text-gray-600">Custo de Manutenção</div>
+                      <div className="text-lg font-semibold text-gray-900">
+                        {formatCurrency(selectedEquipment.maintenanceCost)}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <div>
+                  <h3 className="font-medium text-gray-900 mb-2">Observações</h3>
+                  <div className="p-3 bg-gray-50 rounded-lg">
+                    <p className="text-gray-600">{selectedEquipment.notes}</p>
+                  </div>
+                </div>
+
+                <div className="pt-6 border-t border-gray-200">
+                  <button className="w-full inline-flex items-center justify-center gap-2 px-4 py-2 text-sm font-medium text-blue-600 bg-blue-50 rounded-lg hover:bg-blue-100 transition-colors">
+                    <FileText size={16} />
+                    Gerar Relatório
+                  </button>
+                </div>
+              </div>
+            </div>
+          </motion.div>
+        </div>
+      )}
+    </div>
+  );
+} 

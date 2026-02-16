@@ -1,0 +1,547 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
+// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+
+generator client {
+  provider = "prisma-client-js"
+  // output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+model Genero {
+  id            Int       @id @default(autoincrement())
+  descricao     String    @unique
+  criado_em     DateTime  @default(now())
+  atualizado_em DateTime  @updatedAt
+  Usuario       Usuario[]
+}
+
+model EstadoAtivo {
+  id             Int              @id @default(autoincrement())
+  descricao      String           @unique
+  valor          Int
+  criado_em      DateTime         @default(now())
+  atualizado_em  DateTime         @updatedAt
+  Usuario        Usuario[]
+  ArtigoNutricao ArtigoNutricao[]
+  Suplemento     Suplemento[]
+  PlanoTreino    PlanoTreino[]
+}
+
+model TipoUsuario {
+  id            Int       @id @default(autoincrement())
+  descricao     String
+  criado_em     DateTime  @default(now())
+  atualizado_em DateTime  @updatedAt
+  Usuario       Usuario[]
+}
+
+model Telefones {
+  id            Int      @id @default(autoincrement())
+  telefone      String
+  usuario       Usuario  @relation(fields: [usuarioId], references: [id])
+  criado_em     DateTime @default(now())
+  atualizado_em DateTime @updatedAt
+  usuarioId     Int
+}
+
+model Usuario {
+  id             Int              @id @default(autoincrement())
+  foto_perfil    String?
+  primeiro_nome  String
+  ultimo_nome    String
+  email          String           @unique
+  senha          String
+  bi             String?
+  tipo_usuario   TipoUsuario      @relation(fields: [tipoUsuarioId], references: [id])
+  genero         Genero           @relation(fields: [generoId], references: [id])
+  estadoAtivo    EstadoAtivo      @relation(fields: [estadoAtivoId], references: [id])
+  criado_em      DateTime         @default(now())
+  atualizado_em  DateTime         @updatedAt
+  tipoUsuarioId  Int
+  generoId       Int
+  estadoAtivoId  Int
+  Administrador  Administrador[]
+  Treinador      Treinador[]
+  Membro         Membro[]
+  ArtigoNutricao ArtigoNutricao[]
+  // Notificacao    Notificacao[]
+  LogAtividades  LogAtividades[]
+  Telefones      Telefones[]
+}
+
+model Administrador {
+  id            Int      @id @default(autoincrement())
+  usuario       Usuario  @relation(fields: [usuarioId], references: [id])
+  cargo         String
+  criado_em     DateTime @default(now())
+  atualizado_em DateTime @updatedAt
+
+  usuarioId          Int
+  Equipamento        Equipamento[]
+  RegistroManutencao RegistroManutencao[]
+  ListaDePresenca    ListaDePresenca[]
+  PlanoTreino        PlanoTreino[]
+  // Pagamento          Pagamento[]
+  // Despesa            Despesa[]
+}
+
+model Treinador {
+  id                      Int       @id @default(autoincrement())
+  usuario                 Usuario   @relation(fields: [usuarioId], references: [id])
+  especialidade           String
+  biografia               String?
+  certificacao_imagem_url String?
+  data_nascimento         DateTime
+  salario                 Float
+  // horario_disponibilidade String?
+  ultimo_login            DateTime?
+  criado_em               DateTime  @default(now())
+  atualizado_em           DateTime  @updatedAt
+
+  usuarioId        Int
+  PlanoTreino      PlanoTreino[]
+  // ProgressoMembros ProgressoMembros[]
+}
+
+model Membro {
+  id                          Int           @id @default(autoincrement())
+  usuario                     Usuario       @relation(fields: [usuarioId], references: [id])
+  planos_treinos              PlanoTreino[]
+  data_inicio                 DateTime      @default(now())
+  data_fim                    DateTime?
+  nome_contato_emergencia     String?
+  telefone_contato_emergencia String?
+  data_nascimento             DateTime
+  altura                      Float
+  peso                        Float
+  condicoes_saude             String?
+  objetivos_fitness           String?
+  ultimo_login                DateTime?
+  criado_em                   DateTime      @default(now())
+  atualizado_em               DateTime      @updatedAt
+
+  usuarioId             Int
+  // PedidoSuplemento      PedidoSuplemento[]
+  ListaDePresenca       ListaDePresenca[]
+  InscricoesPlanoTreino InscricoesPlanoTreino[]
+  // ProgressoMembros      ProgressoMembros[]
+  // Pagamento             Pagamento[]
+}
+
+model EstadoEquipamento {
+  id            Int           @id @default(autoincrement())
+  descricao     String
+  criado_em     DateTime      @default(now())
+  atualizado_em DateTime      @updatedAt
+  Equipamento   Equipamento[]
+}
+
+model FabricanteEquipamento {
+  id            Int           @id @default(autoincrement())
+  descricao     String
+  criado_em     DateTime      @default(now())
+  atualizado_em DateTime      @updatedAt
+  Equipamento   Equipamento[]
+}
+
+model ModeloEquipamento {
+  id            Int           @id @default(autoincrement())
+  descricao     String
+  criado_em     DateTime      @default(now())
+  atualizado_em DateTime      @updatedAt
+  Equipamento   Equipamento[]
+}
+
+model Equipamento {
+  id                    Int                   @id @default(autoincrement())
+  nome                  String
+  observacoes           String?
+  foto_equipamento      String?
+  descricao             String?
+  data_compra           DateTime              @default(now())
+  custo                 Float
+  fabricante            FabricanteEquipamento @relation(fields: [fabricanteEquipamentoId], references: [id])
+  modelo                ModeloEquipamento     @relation(fields: [modeloEquipamentoId], references: [id])
+  numero_serie          String
+  estado                EstadoEquipamento     @relation(fields: [estadoEquipamentoId], references: [id])
+  registado_por_usuario Administrador         @relation(fields: [administradorId], references: [id])
+  criado_em             DateTime              @default(now())
+  atualizado_em         DateTime              @updatedAt
+
+  fabricanteEquipamentoId Int
+  modeloEquipamentoId     Int
+  estadoEquipamentoId     Int
+  administradorId         Int
+  RegistroManutencao      RegistroManutencao[]
+  Exercicio               Exercicio[]
+}
+
+enum TipoRegistoManutencao {
+  preventiva
+  corretiva
+  instalacao
+}
+
+model RegistroManutencao {
+  id                 Int                   @id @default(autoincrement())
+  equipamento        Equipamento           @relation(fields: [equipamentoId], references: [id])
+  data_manutencao    DateTime
+  realizado_por      String
+  tipo               TipoRegistoManutencao
+  descricao          String?
+  custo              Float?
+  proxima_manutencao DateTime?
+  tempo_inativo      Int
+
+  registado_por_usuario Administrador @relation(fields: [administradorId], references: [id])
+  criado_em             DateTime      @default(now())
+  atualizado_em         DateTime      @updatedAt
+  equipamentoId         Int
+  administradorId       Int
+}
+
+model ArtigoNutricao {
+  id            Int         @id @default(autoincrement())
+  titulo        String
+  conteudo      String
+  autor_usuario Usuario     @relation(fields: [usuarioId], references: [id])
+  visualizacoes Int         @default(0)
+  estado_ativo  EstadoAtivo @relation(fields: [estadoAtivoId], references: [id])
+  criado_em     DateTime    @default(now())
+  atualizado_em DateTime    @updatedAt
+  usuarioId     Int
+  estadoAtivoId Int
+}
+
+model MarcaSuplemento {
+  id            Int          @id @default(autoincrement())
+  descricao     String
+  criado_em     DateTime     @default(now())
+  atualizado_em DateTime     @updatedAt
+  Suplemento    Suplemento[]
+}
+
+model CategoriaSuplemento {
+  id            Int          @id @default(autoincrement())
+  descricao     String
+  criado_em     DateTime     @default(now())
+  atualizado_em DateTime     @updatedAt
+  Suplemento    Suplemento[]
+}
+
+model SaborSuplemento {
+  id            Int          @id @default(autoincrement())
+  descricao     String
+  criado_em     DateTime     @default(now())
+  atualizado_em DateTime     @updatedAt
+  Suplemento    Suplemento[]
+}
+
+model Suplemento {
+  id                          Int                 @id @default(autoincrement())
+  nome                        String
+  descricao                   String?
+  marca                       MarcaSuplemento     @relation(fields: [marcaSuplementoId], references: [id])
+  categoria                   CategoriaSuplemento @relation(fields: [categoriaSuplementoId], references: [id])
+  preco                       Float
+  quantidade_entrada_estoque  Int
+  quantidade_restante_estoque Int
+  foto_suplemento             String?
+  informacao_nutricional      String?
+  modo_uso                    String?
+  beneficios                  String?
+  ingredientes                String?
+  peso                        Float
+  sabor                       SaborSuplemento     @relation(fields: [saborSuplementoId], references: [id])
+  estado_ativo                EstadoAtivo         @relation(fields: [estadoAtivoId], references: [id])
+  criado_em                   DateTime            @default(now())
+  atualizado_em               DateTime            @updatedAt
+  marcaSuplementoId           Int
+  categoriaSuplementoId       Int
+  saborSuplementoId           Int
+  estadoAtivoId               Int
+  // ItemPedidoSuplemento        ItemPedidoSuplemento[]
+}
+
+enum EstadoPedidoCompra {
+  pendente
+  concluido
+  cancelado
+}
+
+// model PedidoSuplemento {
+//   id                           Int                    @id @default(autoincrement())
+//   membro                       Membro                 @relation(fields: [membroId], references: [id])
+//   data_pedido_suplemento       DateTime
+//   data_levantamento_suplemento DateTime?
+//   estado_pedido_compra         EstadoPedidoCompra
+//   total_pagamento              Float
+//   criado_em                    DateTime               @default(now())
+//   atualizado_em                DateTime               @updatedAt
+//   membroId                     Int
+//   ItemPedidoSuplemento         ItemPedidoSuplemento[]
+//   Pagamento                    Pagamento[]
+// }
+
+// model ItemPedidoSuplemento {
+//   id                 Int              @id @default(autoincrement())
+//   pedido_suplemento  PedidoSuplemento @relation(fields: [pedidoSuplementoId], references: [id])
+//   suplemento         Suplemento       @relation(fields: [suplementoId], references: [id])
+//   quantidade         Int
+//   preco_unitario     Float
+//   subtotal           Float
+//   criado_em          DateTime         @default(now())
+//   atualizado_em      DateTime         @updatedAt
+//   pedidoSuplementoId Int
+//   suplementoId       Int
+// }
+
+// model Notificacao {
+//   id            Int             @id @default(autoincrement())
+//   usuario       Usuario         @relation(fields: [usuarioId], references: [id])
+//   titulo        String
+//   mensagem      String
+//   lida          LidaNotificacao
+//   url_acao      String?
+//   criado_em     DateTime        @default(now())
+//   atualizado_em DateTime        @updatedAt
+//   usuarioId     Int
+// }
+
+// enum LidaNotificacao {
+//   sim
+//   nao
+// }
+
+enum TipoAcaoLogAtividades {
+  criar
+  atualizar
+  deletar
+  login
+  logout
+  visualizar
+  outro
+}
+
+enum EntidadeAfetadaLogAtividades {
+  Usuario
+  Administrador
+  Treinador
+  Membro
+  Equipamento
+  PlanoTreino
+  Suplemento
+  Pagamento
+  Despesa
+  ArtigoNutricao
+  RegistroManutencao
+  Notificacao
+  Outro
+}
+
+model LogAtividades {
+  id               Int                          @id @default(autoincrement())
+  usuario          Usuario                      @relation(fields: [usuarioId], references: [id])
+  tipo_acao        TipoAcaoLogAtividades
+  detalhe_acao     String?
+  entidade_afetada EntidadeAfetadaLogAtividades
+  entidade         Int
+  ip               String?
+  user_agent       String?
+  criado_em        DateTime                     @default(now())
+  atualizado_em    DateTime                     @updatedAt
+  usuarioId        Int
+}
+
+model ListaDePresenca {
+  id                    Int           @id @default(autoincrement())
+  membro                Membro        @relation(fields: [membroId], references: [id])
+  data_presenca         DateTime
+  plano_treino          PlanoTreino   @relation(fields: [planoTreinoId], references: [id])
+  detalhe_presenca      String?
+  nota_avaliacao        Int           @default(0)
+  registado_por_usuario Administrador @relation(fields: [administradorId], references: [id])
+  criado_em             DateTime      @default(now())
+  atualizado_em         DateTime      @updatedAt
+  membroId              Int
+  planoTreinoId         Int
+  administradorId       Int
+}
+
+model GrupoMuscular {
+  id            Int         @id @default(autoincrement())
+  descricao     String
+  criado_em     DateTime    @default(now())
+  atualizado_em DateTime    @updatedAt
+  Exercicio     Exercicio[]
+}
+
+model NivelDificuldade {
+  id            Int           @id @default(autoincrement())
+  descricao     String
+  criado_em     DateTime      @default(now())
+  atualizado_em DateTime      @updatedAt
+  PlanoTreino   PlanoTreino[]
+}
+
+model Exercicio {
+  id                      Int                       @id @default(autoincrement())
+  nome                    String
+  descricao               String?
+  grupo_muscular          GrupoMuscular             @relation(fields: [grupoMuscularId], references: [id])
+  equipamento             Equipamento?              @relation(fields: [equipamentoId], references: [id])
+  instrucoes              String?
+  calorias_gastas         Float
+  criado_em               DateTime                  @default(now())
+  atualizado_em           DateTime                  @updatedAt
+  grupoMuscularId         Int
+  equipamentoId           Int?
+  PlanosTreinosExercicios PlanosTreinosExercicios[]
+}
+
+model PlanoTreino {
+  id                          Int                         @id @default(autoincrement())
+  nome                        String
+  descricao                   String?
+  capacidade_maxima_membro    Int
+  vagas_disponiveis_membro    Int
+  nivel_dificuldade           NivelDificuldade            @relation(fields: [nivelDificuldadeId], references: [id])
+  total_calorias_gastas       Float
+  foto_plano_treino           String?
+  preco                       Float
+  data_inicio_plano_treino    DateTime
+  data_conclusao_plano_treino DateTime?
+  treinador                   Treinador                   @relation(fields: [treinadorId], references: [id])
+  registado_por_usuario       Administrador               @relation(fields: [administradorId], references: [id])
+  estado_ativo                EstadoAtivo                 @relation(fields: [estadoAtivoId], references: [id])
+  criado_em                   DateTime                    @default(now())
+  atualizado_em               DateTime                    @updatedAt
+  Membro                      Membro?                     @relation(fields: [membroId], references: [id])
+  membroId                    Int?
+  ListaDePresenca             ListaDePresenca[]
+  nivelDificuldadeId          Int
+  treinadorId                 Int
+  administradorId             Int
+  estadoAtivoId               Int
+  PlanosTreinosExercicios     PlanosTreinosExercicios[]
+  HorariosPlanoTreino         HorariosPlanoTreino[]
+  ItemInscricoesPlanoTreino   ItemInscricoesPlanoTreino[]
+  // ProgressoMembros            ProgressoMembros[]
+}
+
+model PlanosTreinosExercicios {
+  id            Int         @id @default(autoincrement())
+  plano_treino  PlanoTreino @relation(fields: [planoTreinoId], references: [id])
+  exercicio     Exercicio   @relation(fields: [exercicioId], references: [id])
+  criado_em     DateTime    @default(now())
+  atualizado_em DateTime    @updatedAt
+  planoTreinoId Int
+  exercicioId   Int
+}
+
+model HorariosPlanoTreino {
+  id                           Int                            @id @default(autoincrement())
+  plano_treinos                PlanoTreino                    @relation(fields: [planoTreinoId], references: [id])
+  hora_inicio                  DateTime
+  hora_fim                     DateTime
+  // exercicio     Int
+  criado_em                    DateTime                       @default(now())
+  atualizado_em                DateTime                       @updatedAt
+  planoTreinoId                Int
+  HorariosPlanoTreinoDiaSemana HorariosPlanoTreinoDiaSemana[]
+}
+
+model HorariosPlanoTreinoDiaSemana {
+  id                    Int                 @id @default(autoincrement())
+  horarios_plano_treino HorariosPlanoTreino @relation(fields: [horariosPlanoTreinoId], references: [id])
+  dia_semana            Int // 0-6 (domingo-sábado)
+  criado_em             DateTime            @default(now())
+  atualizado_em         DateTime            @updatedAt
+  horariosPlanoTreinoId Int
+}
+
+model InscricoesPlanoTreino {
+  id                        Int                         @id @default(autoincrement())
+  membro                    Membro                      @relation(fields: [membroId], references: [id])
+  total_pagamento           Float
+  data_inscricao            DateTime                    @default(now())
+  estado_pedido_compra      EstadoPedidoCompra
+  criado_em                 DateTime                    @default(now())
+  atualizado_em             DateTime                    @updatedAt
+  membroId                  Int
+  ItemInscricoesPlanoTreino ItemInscricoesPlanoTreino[]
+  // Pagamento                 Pagamento[]
+}
+
+model ItemInscricoesPlanoTreino {
+  id                          Int                   @id @default(autoincrement())
+  inscricoes_plano_treino     InscricoesPlanoTreino @relation(fields: [inscricoesPlanoTreinoId], references: [id])
+  plano_treino                PlanoTreino           @relation(fields: [planoTreinoId], references: [id])
+  preco_unitario_plano_treino Float
+  criado_em                   DateTime              @default(now())
+  atualizado_em               DateTime              @updatedAt
+  inscricoesPlanoTreinoId     Int
+  planoTreinoId               Int
+}
+
+// model MetodoPagamento {
+//   id            Int         @id @default(autoincrement())
+//   descricao     String
+//   criado_em     DateTime    @default(now())
+//   atualizado_em DateTime    @updatedAt
+//   Pagamento     Pagamento[]
+// }
+
+// model Pagamento {
+//   id                      Int                    @id @default(autoincrement())
+//   membro                  Membro                 @relation(fields: [membroId], references: [id])
+//   valor_a_pagar           Float
+//   valor_pago              Float
+//   troco                   Float
+//   data_pagamento          DateTime
+//   metodo_pagamento        MetodoPagamento        @relation(fields: [metodoPagamentoId], references: [id])
+//   pedido_plano_treino     InscricoesPlanoTreino? @relation(fields: [inscricoesPlanoTreinoId], references: [id])
+//   registado_por_usuario   Administrador          @relation(fields: [administradorId], references: [id])
+//   criado_em               DateTime               @default(now())
+//   atualizado_em           DateTime               @updatedAt
+//   membroId                Int
+//   metodoPagamentoId       Int
+//   inscricoesPlanoTreinoId Int?
+//   administradorId         Int
+// }
+
+// model ProgressoMembros {
+//   id               Int         @id @default(autoincrement())
+//   membro           Membro      @relation(fields: [membroId], references: [id])
+//   plano_treino     PlanoTreino @relation(fields: [planoTreinoId], references: [id])
+//   data             DateTime
+//   peso             Float
+//   gordura_corporal Float
+//   massa_muscular   Float
+//   imc              Float
+//   observacoes      String?
+//   treinador        Treinador   @relation(fields: [treinadorId], references: [id])
+//   criado_em        DateTime    @default(now())
+//   atualizado_em    DateTime    @updatedAt
+//   membroId         Int
+//   planoTreinoId    Int
+//   treinadorId      Int
+// }
+
+// model Despesa {
+//   id                    Int           @id @default(autoincrement())
+//   descricao             String
+//   valor                 Float
+//   data                  DateTime
+//   registado_por_usuario Administrador @relation(fields: [administradorId], references: [id])
+//   criado_em             DateTime      @default(now())
+//   atualizado_em         DateTime      @updatedAt
+//   administradorId       Int
+// }

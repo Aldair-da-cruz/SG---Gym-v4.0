@@ -1,0 +1,27 @@
+{
+  "compilerOptions": {
+    "target": "ES2017",
+    "lib": ["dom", "dom.iterable", "esnext"],
+    "allowJs": true,
+    "skipLibCheck": true,
+    "strict": true,
+    "noEmit": true,
+    "esModuleInterop": true,
+    "module": "esnext",
+    "moduleResolution": "bundler",
+    "resolveJsonModule": true,
+    "isolatedModules": true,
+    "jsx": "preserve",
+    "incremental": true,
+    "plugins": [
+      {
+        "name": "next"
+      }
+    ],
+    "paths": {
+      "@/*": ["./src/*"]
+    }
+  },
+  "include": ["next-env.d.ts", "**/*.ts", "**/*.tsx", ".next/types/**/*.ts", "src/app/(privado)/admin/suplementos/page.tsx.old", "src/app/(privado)/treinador/artigos/page.tsx.old", "src/app/(privado)/treinador/equipamentos/page.tsx.old", "src/app/(privado)/treinador/suplementos/page.tsx.old", "src/app/(privado)/admin/suplementos/page.tsx.new", "public/page.tsx.model", "src/app/(privado)/admin/planos-treinos/page.tsx.old"],
+  "exclude": ["node_modules"]
+}

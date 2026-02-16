@@ -1,0 +1,203 @@
+"use client";
+
+import { motion } from "framer-motion";
+import { Bell, Calendar, Package, CreditCard, CheckCircle2, AlertCircle, Info } from "lucide-react";
+import { useState } from "react";
+
+// Mock data - In a real app, this would come from your API
+const NOTIFICATIONS = [
+  {
+    id: 1,
+    title: "Aula Confirmada",
+    message: "Sua aula de Musculação foi confirmada para amanhã às 10:00",
+    type: "success",
+    date: "2024-03-15T10:00:00",
+    read: false,
+    icon: Calendar
+  },
+  {
+    id: 2,
+    title: "Suplemento Disponível",
+    message: "Seu pedido de Whey Protein está pronto para retirada",
+    type: "info",
+    date: "2024-03-15T09:30:00",
+    read: false,
+    icon: Package
+  },
+  {
+    id: 3,
+    title: "Pagamento Pendente",
+    message: "O pagamento da sua mensalidade está pendente",
+    type: "warning",
+    date: "2024-03-14T15:45:00",
+    read: true,
+    icon: CreditCard
+  },
+  {
+    id: 4,
+    title: "Aula Cancelada",
+    message: "A aula de Yoga foi cancelada devido a imprevistos",
+    type: "error",
+    date: "2024-03-14T14:20:00",
+    read: true,
+    icon: Calendar
+  },
+  {
+    id: 5,
+    title: "Meta Atingida",
+    message: "Parabéns! Você atingiu sua meta semanal de treinos",
+    type: "success",
+    date: "2024-03-13T18:00:00",
+    read: true,
+    icon: CheckCircle2
+  }
+];
+
+const getNotificationColor = (type: string) => {
+  switch (type) {
+    case "success":
+      return "bg-green-100 text-green-700";
+    case "warning":
+      return "bg-yellow-100 text-yellow-700";
+    case "error":
+      return "bg-red-100 text-red-700";
+    case "info":
+    default:
+      return "bg-blue-100 text-blue-700";
+  }
+};
+
+const getNotificationIcon = (type: string) => {
+  switch (type) {
+    case "success":
+      return CheckCircle2;
+    case "warning":
+      return AlertCircle;
+    case "error":
+      return AlertCircle;
+    case "info":
+    default:
+      return Info;
+  }
+};
+
+export default function NotificacoesPage() {
+  const [notifications, setNotifications] = useState(NOTIFICATIONS);
+  const [filter, setFilter] = useState<"all" | "unread">("all");
+
+  const markAsRead = (id: number) => {
+    setNotifications(notifications.map(notification =>
+      notification.id === id ? { ...notification, read: true } : notification
+    ));
+  };
+
+  const markAllAsRead = () => {
+    setNotifications(notifications.map(notification => ({ ...notification, read: true })));
+  };
+
+  const filteredNotifications = notifications.filter(notification =>
+    filter === "all" ? true : !notification.read
+  );
+
+  const unreadCount = notifications.filter(n => !n.read).length;
+
+  return (
+    <div className="space-y-8">
+      {/* Header */}
+      <motion.div
+        initial={{ opacity: 0, y: 20 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.5 }}
+        className="bg-white rounded-xl p-6 shadow-sm"
+      >
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-4">
+            <div className="p-3 bg-blue-100 rounded-full">
+              <Bell className="text-blue-600" size={24} />
+            </div>
+            <div>
+              <h1 className="text-2xl font-bold text-gray-900">Notificações</h1>
+              <p className="text-gray-600">
+                {unreadCount} {unreadCount === 1 ? "não lida" : "não lidas"}
+              </p>
+            </div>
+          </div>
+          <div className="flex gap-3">
+            <button
+              onClick={() => setFilter(filter === "all" ? "unread" : "all")}
+              className="px-4 py-2 text-sm font-medium text-gray-700 bg-gray-100 rounded-lg hover:bg-gray-200 transition-colors"
+            >
+              {filter === "all" ? "Mostrar não lidas" : "Mostrar todas"}
+            </button>
+            <button
+              onClick={markAllAsRead}
+              className="px-4 py-2 text-sm font-medium text-white bg-blue-600 rounded-lg hover:bg-blue-700 transition-colors"
+            >
+              Marcar todas como lidas
+            </button>
+          </div>
+        </div>
+      </motion.div>
+
+      {/* Notifications List */}
+      <div className="space-y-4">
+        {filteredNotifications.map((notification, index) => (
+          <motion.div
+            key={notification.id}
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: index * 0.1 }}
+            className={`bg-white rounded-xl p-6 shadow-sm ${
+              !notification.read ? "border-l-4 border-blue-600" : ""
+            }`}
+          >
+            <div className="flex items-start gap-4">
+              <div className={`p-3 rounded-full ${getNotificationColor(notification.type)}`}>
+                <notification.icon size={24} />
+              </div>
+              <div className="flex-1">
+                <div className="flex items-center justify-between mb-2">
+                  <h3 className="font-semibold text-gray-900">{notification.title}</h3>
+                  <span className="text-sm text-gray-500">
+                    {new Date(notification.date).toLocaleDateString('pt-BR', {
+                      day: '2-digit',
+                      month: '2-digit',
+                      year: 'numeric',
+                      hour: '2-digit',
+                      minute: '2-digit'
+                    })}
+                  </span>
+                </div>
+                <p className="text-gray-600 mb-4">{notification.message}</p>
+                {!notification.read && (
+                  <button
+                    onClick={() => markAsRead(notification.id)}
+                    className="text-sm text-blue-600 hover:text-blue-700 font-medium"
+                  >
+                    Marcar como lida
+                  </button>
+                )}
+              </div>
+            </div>
+          </motion.div>
+        ))}
+
+        {filteredNotifications.length === 0 && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            className="text-center py-12"
+          >
+            <Bell size={48} className="mx-auto text-gray-400 mb-4" />
+            <h3 className="text-lg font-medium text-gray-900 mb-2">Nenhuma notificação</h3>
+            <p className="text-gray-600">
+              {filter === "all" 
+                ? "Você não tem notificações no momento"
+                : "Você não tem notificações não lidas"}
+            </p>
+          </motion.div>
+        )}
+      </div>
+    </div>
+  );
+}
